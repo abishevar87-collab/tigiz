@@ -186,6 +186,10 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
     <label for="a-email">Почта, куда приходят жалобы</label><input id="a-email" type="email" placeholder="example@gmail.com">
     <h3>Безопасность</h3>
     <label for="a-newpass">Новый пароль админа (пусто — не менять)</label><input id="a-newpass" type="password" autocomplete="new-password" minlength="6">
+    <div id="vp-box"><h3>Пароли для карт 1–60</h3>
+    <p>Страница карты N: <b>abishevar87-collab.github.io/tigiz/?id=N</b>. Клиент входит в админку своей страницы с паролем из списка.</p>
+    <button type="button" class="go ghost" id="vp-btn">Показать пароли</button>
+    <div class="scroll"><table class="stat" id="vp-list"></table></div></div>
     <button class="go" type="submit" id="sbtn">Сохранить</button>
     <p class="note" id="snote"></p>
   </form>
@@ -196,10 +200,12 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 <script>
 {
 const API = 'https://script.google.com/macros/s/AKfycbwawTPE43I8h3AZD6HQGGUxFdhMB9MKfmi0vpJ9lt3sx1ENGjh21TLQfqzSJnJyndnLYA/exec';
+const VID = ((new URLSearchParams(location.search).get('id')) || '').replace(/\D/g, '').slice(0, 3);
+const LSC = 'cfg' + VID, LSL = 'logo' + VID;
 let CONFIG = {};
-try { CONFIG = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (x) {}
+try { CONFIG = JSON.parse(localStorage.getItem(LSC) || '{}'); } catch (x) {}
 let LOGO = '';
-try { LOGO = localStorage.getItem('logo') || ''; } catch (x) {}
+try { LOGO = localStorage.getItem(LSL) || ''; } catch (x) {}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -332,6 +338,7 @@ $('sums').addEventListener('click', e => { const b = e.target.closest('[data-s]'
 
 /* ---------- Сервер ---------- */
 async function api(body) {
+  if (VID) body.id = VID;
   const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
   return res.json();
 }
@@ -347,7 +354,7 @@ async function load() {
     const r = await api({ action: 'get' });
     if (r && r.config) {
       CONFIG = r.config; LOGO = r.logo || '';
-      try { localStorage.setItem('cfg', JSON.stringify(CONFIG)); localStorage.setItem('logo', LOGO); } catch (x) {}
+      try { localStorage.setItem(LSC, JSON.stringify(CONFIG)); localStorage.setItem(LSL, LOGO); } catch (x) {}
       render();
     }
   } catch (x) { if (!CONFIG.name) toast('Нет связи с сервером'); }
@@ -421,7 +428,7 @@ $('adminForm').addEventListener('submit', async e => {
     const r = await api({ action: 'save', password: adminPass, config: c, newPassword: $('a-newpass').value });
     if (r.ok) {
       if ($('a-newpass').value) adminPass = $('a-newpass').value;
-      CONFIG = c; try { localStorage.setItem('nfc_cfg', JSON.stringify(c)); } catch {}
+      CONFIG = c; try { localStorage.setItem(LSC, JSON.stringify(c)); } catch {}
       render(); closeAll(); toast('Сохранено ✓');
     } else { $('snote').className = 'note err'; $('snote').textContent = r.error || 'Не удалось сохранить'; }
   } catch { $('snote').className = 'note err'; $('snote').textContent = 'Нет связи с сервером, попробуйте ещё раз.'; }
@@ -455,8 +462,9 @@ $('tipgo').addEventListener('click', e => {
 /* Статистика */
 function track(k) {
   try {
-    const b = new Blob([JSON.stringify({ action: 'hit', k: k })], { type: 'text/plain;charset=utf-8' });
-    if (!navigator.sendBeacon || !navigator.sendBeacon(API, b)) fetch(API, { method: 'POST', body: JSON.stringify({ action: 'hit', k: k }), keepalive: true }).catch(() => {});
+    const d = JSON.stringify(VID ? { action: 'hit', k: k, id: VID } : { action: 'hit', k: k });
+    const b = new Blob([d], { type: 'text/plain;charset=utf-8' });
+    if (!navigator.sendBeacon || !navigator.sendBeacon(API, b)) fetch(API, { method: 'POST', body: d, keepalive: true }).catch(() => {});
   } catch (x) {}
 }
 track('open');
@@ -489,6 +497,16 @@ $('st-zero').onclick = async () => {
   b.textContent = '…';
   try { const r = await api({ action: 'resetStats', password: adminPass }); b.textContent = r.ok ? 'Обнулено ✓' : 'Ошибка'; } catch (x) { b.textContent = 'Нет связи'; }
   setTimeout(() => { b.textContent = 'Обнулить'; }, 2500); loadStats();
+};
+
+if (VID) $('vp-box').remove();
+else $('vp-btn').onclick = async () => {
+  const t = $('vp-list'); t.innerHTML = '<tr><td>Загрузка…</td></tr>';
+  try {
+    const r = await api({ action: 'venuePasswords', password: adminPass });
+    if (!r.ok) { t.innerHTML = '<tr><td>' + (r.error || 'Ошибка') + '</td></tr>'; return; }
+    t.innerHTML = '<tr><th>Карта</th><th>Пароль</th><th>Заведение</th></tr>' + r.list.map(x => `<tr><td>№${x.n}</td><td>${x.changed ? 'клиент сменил' : x.p}</td><td>${esc(x.name)}</td></tr>`).join('');
+  } catch (x) { t.innerHTML = '<tr><td>Нет связи</td></tr>'; }
 };
 
 /* Оплата Kaspi сразу в приложении */
@@ -534,7 +552,7 @@ document.addEventListener('click', e => {
 function saveLogo(url) {
   const n = $('a-logo-note'); n.className = 'note'; n.textContent = 'Сохраняю…';
   api({ action: 'setLogo', password: adminPass, logo: url }).then(r => {
-    if (r && r.ok) { LOGO = url; try { localStorage.setItem('logo', url); } catch (x) {} showLogo(); n.textContent = 'Аватарка сохранена ✓'; }
+    if (r && r.ok) { LOGO = url; try { localStorage.setItem(LSL, url); } catch (x) {} showLogo(); n.textContent = 'Аватарка сохранена ✓'; }
     else { n.className = 'note err'; n.textContent = (r && r.error) || 'Ошибка'; }
   }).catch(() => { n.className = 'note err'; n.textContent = 'Нет связи'; });
 }
