@@ -178,7 +178,6 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
     <div id="pm-pay"><label for="a-kaspipay">Ссылка Kaspi Pay</label><input id="a-kaspipay" type="url" placeholder="https://pay.kaspi.kz/pay/…"></div>
     <p class="hint">Пусто — кнопки «Оплата Kaspi» на странице не будет.</p>
     <label for="a-booking">Меню (ссылка, пусто — скрыть)</label><input id="a-booking" type="url">
-    <label for="a-zapis">Онлайн-запись (ссылка, пусто — скрыть)</label><input id="a-zapis" type="url" placeholder="WhatsApp, Instagram или сайт записи">
     <h3>Чаевые</h3>
     <label for="a-sums">Суммы через запятую</label><input id="a-sums" inputmode="numeric" placeholder="500, 1000, 2000">
     <div id="a-masters"></div>
@@ -255,7 +254,6 @@ function render() {
   const hasWifi = C.wifi && C.wifi.pass;
   const items = [
     { id: 'review', icon: 'star', t: 'Оставить отзыв', s: 'Оцените визит', main: true },
-    safeUrl(C.zapis) && { href: safeUrl(C.zapis), icon: 'cal', t: 'Записаться', s: 'Онлайн-запись' },
     safeUrl(C.booking) && { href: safeUrl(C.booking), icon: 'menu', t: 'Меню', s: 'Посмотреть меню' },
     safeUrl(C.instagram) && { href: safeUrl(C.instagram), icon: 'ig', t: 'Instagram', s: 'Мы в Instagram' },
     safeUrl(C.tiktok) && { href: safeUrl(C.tiktok), icon: 'tt', t: 'TikTok', s: 'Мы в TikTok' },
@@ -377,7 +375,7 @@ $('loginForm').addEventListener('submit', async e => {
   $('lbtn').disabled = false;
 });
 
-const F = ['name', 'letter', 'address', 'hours', 'twogis', 'instagram', 'tiktok', 'whatsapp', 'booking', 'zapis'];
+const F = ['name', 'letter', 'address', 'hours', 'twogis', 'instagram', 'tiktok', 'whatsapp', 'booking'];
 let payMode = 'num';
 const setPayMode = md => { payMode = md; document.querySelectorAll('#paymode button').forEach(b => b.classList.toggle('on', b.dataset.pm === md)); $('pm-num').classList.toggle('hide', md !== 'num'); $('pm-pay').classList.toggle('hide', md !== 'pay'); };
 document.querySelectorAll('#paymode button').forEach(b => b.onclick = () => setPayMode(b.dataset.pm));
@@ -476,11 +474,11 @@ document.addEventListener('click', e => {
   const o = t.closest('[data-open]');
   if (o && ['review', 'wifi', 'tips'].includes(o.dataset.open)) track(o.dataset.open);
   const a = t.closest('a.btn');
-  if (a) { const h = a.getAttribute('href'); track(h === safeUrl(CONFIG.zapis) ? 'book' : h === safeUrl(CONFIG.booking) ? 'menu' : h === safeUrl(CONFIG.tiktok) ? 'tiktok' : h === waLink(CONFIG.whatsapp) ? 'wa' : h === safeUrl(CONFIG.kaspipay) ? 'pay' : 'insta'); }
+  if (a) { const h = a.getAttribute('href'); track(h === safeUrl(CONFIG.booking) ? 'menu' : h === safeUrl(CONFIG.tiktok) ? 'tiktok' : h === waLink(CONFIG.whatsapp) ? 'wa' : h === safeUrl(CONFIG.kaspipay) ? 'pay' : 'insta'); }
   if (t.closest('#go2gis')) track('g2gis');
   if (t.closest('#tipgo')) track('kaspi');
 }, true);
-const SROWS = [['open', 'Открыли страницу'], ['review', 'Нажали «Отзыв»'], ['book', 'Онлайн-запись'], ['s5', '★★★★★'], ['s4', '★★★★'], ['s3', '★★★'], ['s2', '★★'], ['s1', '★'],
+const SROWS = [['open', 'Открыли страницу'], ['review', 'Нажали «Отзыв»'], ['s5', '★★★★★'], ['s4', '★★★★'], ['s3', '★★★'], ['s2', '★★'], ['s1', '★'],
   ['g2gis', 'Перешли в 2GIS'], ['complaint', 'Жалобы на почту'], ['menu', 'Меню'], ['insta', 'Instagram'], ['tiktok', 'TikTok'], ['wa', 'WhatsApp'], ['pay', 'Оплата Kaspi'], ['wifi', 'Wi‑Fi'], ['tips', 'Чаевые'], ['kaspi', 'Открыли Kaspi']];
 async function loadStats() {
   const t = $('a-stats');
