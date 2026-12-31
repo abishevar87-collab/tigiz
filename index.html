@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141210">
-<title>Rafl coffee</title>
+<title>tigiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -57,8 +57,8 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .m{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer;color:var(--ink);font:inherit;text-align:left;width:100%}
 .m.on{border-color:var(--gold)}
 .m small{display:block;color:var(--mute);font-size:13px}
-.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#2e2822;color:var(--gold);font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.av{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#2e2822;color:var(--gold);font-weight:700;background-size:cover;background-position:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;marg;background-size:cover;background-position:center}n-top:14px}
 .chip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
 .chip.on{border-color:var(--gold);color:var(--gold)}
 .wifi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
@@ -172,6 +172,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
     <label for="a-instagram">Instagram</label><input id="a-instagram" type="url" placeholder="https://instagram.com/…">
     <label for="a-tiktok">TikTok</label><input id="a-tiktok" type="url" placeholder="https://www.tiktok.com/@…">
     <label for="a-whatsapp">WhatsApp (номер)</label><input id="a-whatsapp" type="tel" inputmode="tel" placeholder="77001234567">
+    <label for="a-telegram">Telegram (@ник или ссылка t.me)</label><input id="a-telegram" placeholder="@asianbeauty">
     <label>Оплата Kaspi</label>
     <div class="mode" id="paymode"><button type="button" data-pm="num">Номер</button><button type="button" data-pm="pay">Kaspi Pay</button></div>
     <div id="pm-num"><label for="a-paynum">Номер телефона или карты Kaspi</label><input id="a-paynum" type="tel" placeholder="+7 700 123 45 67 или 4400 …"></div>
@@ -179,6 +180,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
     <p class="hint">Пусто — кнопки «Оплата Kaspi» на странице не будет.</p>
     <label for="a-booking">Меню (ссылка, пусто — скрыть)</label><input id="a-booking" type="url">
     <h3>Чаевые</h3>
+    <p class="hint">У каждого мастера/официанта можно поставить фото — его увидят в окне «Чаевые».</p>
     <label for="a-sums">Суммы через запятую</label><input id="a-sums" inputmode="numeric" placeholder="500, 1000, 2000">
     <div id="a-masters"></div>
     <button class="go ghost" type="button" id="addM">+ Добавить мастера</button>
@@ -219,6 +221,7 @@ const ico = {
   wifi: '<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="currentColor"/>',
   tip: '<rect x="2" y="6" width="20" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 3h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   menu: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9h6M9 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  tg: '<path d="M21 4L3 11l6 2.2M21 4l-3 16-6.5-5M21 4L9 13.2v5.3l2.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
 };
 const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -240,6 +243,9 @@ document.addEventListener('click', e => {
   toast('Номер ' + n + ' скопирован ✓ В Kaspi: Переводы → Клиенту Kaspi → вставьте номер');
   setTimeout(openKaspi, 900);
 });
+const tgLink = v => { const s = String(v || '').trim(); if (/^https:\/\/t\.me\/[A-Za-z0-9_+\/]+$/.test(s)) return s; const u = s.replace(/^@/, ''); return /^[A-Za-z0-9_]{4,32}$/.test(u) ? 'https://t.me/' + u : ''; };
+let MPH = [];
+try { MPH = JSON.parse(localStorage.getItem(LSL + 'm') || '[]'); } catch (x) {}
 const waLink = v => { const d = String(v || '').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1'); return d.length >= 10 ? 'https://wa.me/' + d : ''; };
 /* ---------- Страница ---------- */
 let mi = 0, sum = 0;
@@ -258,6 +264,7 @@ function render() {
     safeUrl(C.instagram) && { href: safeUrl(C.instagram), icon: 'ig', t: 'Instagram', s: 'Мы в Instagram' },
     safeUrl(C.tiktok) && { href: safeUrl(C.tiktok), icon: 'tt', t: 'TikTok', s: 'Мы в TikTok' },
     waLink(C.whatsapp) && { href: waLink(C.whatsapp), icon: 'wa', t: 'WhatsApp', s: 'Написать нам' },
+    tgLink(C.telegram) && { href: tgLink(C.telegram), icon: 'tg', t: 'Telegram', s: 'Написать в Telegram' },
     safeUrl(C.kaspipay) ? { href: safeUrl(C.kaspipay), icon: 'pay', t: 'Оплата Kaspi', s: 'Оплатить через Kaspi' }
       : payNum(C.kaspipay) && { act: 'pay', icon: 'pay', t: 'Оплата Kaspi', s: 'Номер скопируется, откроется Kaspi' },
     hasWifi && { id: 'wifi', icon: 'wifi', t: 'Wi‑Fi', s: 'Пароль скопируется сам' },
@@ -280,7 +287,7 @@ function render() {
 }
 function drawTips() {
   const ms = CONFIG.masters || []; if (!ms.length) return;
-  $('masters').innerHTML = ms.map((m, i) => `<button class="m${i === mi ? ' on' : ''}" type="button" data-i="${i}"><span class="av">${esc((m.name || '?')[0])}</span><span>${esc(m.name)}<small>${esc(m.role)}</small></span></button>`).join('');
+  $('masters').innerHTML = ms.map((m, i) => `<button class="m${i === mi ? ' on' : ''}" type="button" data-i="${i}"><span class="av"${MPH[i] ? ` style="background-image:url(${MPH[i]});color:transparent"` : ''}>${esc((m.name || '?')[0])}</span><span>${esc(m.name)}<small>${esc(m.role)}</small></span></button>`).join('');
   $('sums').innerHTML = (CONFIG.tipSums || []).map(s => `<button class="chip${s === sum ? ' on' : ''}" type="button" data-s="${s}">${fmt(s)}</button>`).join('');
   const m = ms[mi];
   const kl = safeUrl(m.kaspi);
@@ -354,8 +361,8 @@ async function load() {
   try {
     const r = await api({ action: 'get' });
     if (r && r.config) {
-      CONFIG = r.config; LOGO = r.logo || '';
-      try { localStorage.setItem(LSC, JSON.stringify(CONFIG)); localStorage.setItem(LSL, LOGO); } catch (x) {}
+      CONFIG = r.config; LOGO = r.logo || ''; MPH = r.mph || [];
+      try { localStorage.setItem(LSC, JSON.stringify(CONFIG)); localStorage.setItem(LSL, LOGO); localStorage.setItem(LSL + 'm', JSON.stringify(MPH)); } catch (x) {}
       render();
     }
   } catch (x) { if (!CONFIG.name) toast('Нет связи с сервером'); }
@@ -369,23 +376,28 @@ $('loginForm').addEventListener('submit', async e => {
   $('lbtn').disabled = true; $('lnote').className = 'note'; $('lnote').textContent = 'Проверяю…';
   try {
     const r = await api({ action: 'login', password: $('lpass').value });
-    if (r.ok) { adminPass = $('lpass').value; if (r.config) CONFIG = r.config; closeAll(); fillAdmin(); open('admin'); loadStats(); }
+    if (r.ok) { adminPass = $('lpass').value; if (r.config) CONFIG = r.config; if (r.mph) MPH = r.mph; closeAll(); fillAdmin(); open('admin'); loadStats(); }
     else { $('lnote').className = 'note err'; $('lnote').textContent = r.error || 'Неверный пароль'; }
   } catch { $('lnote').className = 'note err'; $('lnote').textContent = 'Нет связи с сервером, попробуйте ещё раз.'; }
   $('lbtn').disabled = false;
 });
 
-const F = ['name', 'letter', 'address', 'hours', 'twogis', 'instagram', 'tiktok', 'whatsapp', 'booking'];
+const F = ['name', 'letter', 'address', 'hours', 'twogis', 'instagram', 'tiktok', 'whatsapp', 'telegram', 'booking'];
 let payMode = 'num';
 const setPayMode = md => { payMode = md; document.querySelectorAll('#paymode button').forEach(b => b.classList.toggle('on', b.dataset.pm === md)); $('pm-num').classList.toggle('hide', md !== 'num'); $('pm-pay').classList.toggle('hide', md !== 'pay'); };
 document.querySelectorAll('#paymode button').forEach(b => b.onclick = () => setPayMode(b.dataset.pm));
-function masterRow(m = {}) {
-  const d = document.createElement('div'); d.className = 'mrow';
+function masterRow(m = {}, ph = '') {
+  const d = document.createElement('div'); d.className = 'mrow'; d._ph = ph || '';
   d.innerHTML = `<button class="del" type="button" aria-label="Удалить мастера">×</button>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-right:40px"><span class="av mph"></span><label style="margin:0;flex:1"><span class="go ghost" style="margin:0;min-height:44px">📷 Фото</span><input type="file" accept="image/*" class="hide" data-ph></label><button type="button" class="go ghost" data-phdel style="margin:0;min-height:44px;width:auto">Убрать</button></div>
     <div class="row2"><div><label>Имя</label><input data-k="name" required></div><div><label>Должность</label><input data-k="role"></div></div>
     <div class="f-phone"><label>Номер телефона или карты Kaspi</label><input data-k="phone" type="tel" placeholder="+7 700 123 45 67 или 4400 …"></div>
     `;
-  d.querySelectorAll('input').forEach(i => { i.value = m[i.dataset.k] || ''; });
+  d.querySelectorAll('input[data-k]').forEach(i => { i.value = m[i.dataset.k] || ''; });
+  const showPh = () => { const a = d.querySelector('.mph'); a.style.backgroundImage = d._ph ? 'url(' + d._ph + ')' : ''; a.textContent = d._ph ? '' : '📷'; };
+  showPh();
+  d.querySelector('[data-ph]').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; shrink(f, 120, u => { d._ph = u; showPh(); }); };
+  d.querySelector('[data-phdel]').onclick = () => { d._ph = ''; showPh(); };
   const setMode = md => {
     d.dataset.mode = md;
     d.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === md));
@@ -407,7 +419,7 @@ function fillAdmin() {
   $('a-newpass').value = ''; $('snote').textContent = '';
   $('a-email').value = C.email || '';
   const box = $('a-masters'); box.innerHTML = '';
-  (C.masters || []).forEach(m => box.appendChild(masterRow(m)));
+  (C.masters || []).forEach((m, i) => box.appendChild(masterRow(m, MPH[i])));
 }
 $('addM').addEventListener('click', () => $('a-masters').appendChild(masterRow()));
 $('adminForm').addEventListener('submit', async e => {
@@ -419,17 +431,19 @@ $('adminForm').addEventListener('submit', async e => {
   c.email = $('a-email').value.trim();
   c.wifi = { net: $('a-wnet').value.trim(), pass: $('a-wpass').value.trim() };
   c.tipSums = $('a-sums').value.split(/[,\s]+/).map(Number).filter(n => n > 0).slice(0, 6);
-  c.masters = [...$('a-masters').querySelectorAll('.mrow')].map(r => {
-    const m = {}; r.querySelectorAll('input').forEach(i => { m[i.dataset.k] = i.value.trim(); });
+  const rowsM = [...$('a-masters').querySelectorAll('.mrow')].map(r => {
+    const m = {}; r.querySelectorAll('input[data-k]').forEach(i => { m[i.dataset.k] = i.value.trim(); });
     if (r.dataset.mode === 'pay') m.phone = ''; else m.kaspi = '';
-    return m;
-  }).filter(m => m.name);
+    return { m, ph: r._ph || '' };
+  }).filter(x => x.m.name).slice(0, 20);
+  c.masters = rowsM.map(x => x.m);
+  const mph = rowsM.map(x => x.ph);
   $('sbtn').disabled = true; $('snote').className = 'note'; $('snote').textContent = 'Сохраняю…';
   try {
-    const r = await api({ action: 'save', password: adminPass, config: c, newPassword: $('a-newpass').value });
+    const r = await api({ action: 'save', password: adminPass, config: c, mph: mph, newPassword: $('a-newpass').value });
     if (r.ok) {
       if ($('a-newpass').value) adminPass = $('a-newpass').value;
-      CONFIG = c; try { localStorage.setItem(LSC, JSON.stringify(c)); } catch {}
+      CONFIG = c; MPH = mph; try { localStorage.setItem(LSC, JSON.stringify(c)); localStorage.setItem(LSL + 'm', JSON.stringify(mph)); } catch {}
       render(); closeAll(); toast('Сохранено ✓');
     } else { $('snote').className = 'note err'; $('snote').textContent = r.error || 'Не удалось сохранить'; }
   } catch { $('snote').className = 'note err'; $('snote').textContent = 'Нет связи с сервером, попробуйте ещё раз.'; }
@@ -474,12 +488,12 @@ document.addEventListener('click', e => {
   const o = t.closest('[data-open]');
   if (o && ['review', 'wifi', 'tips'].includes(o.dataset.open)) track(o.dataset.open);
   const a = t.closest('a.btn');
-  if (a) { const h = a.getAttribute('href'); track(h === safeUrl(CONFIG.booking) ? 'menu' : h === safeUrl(CONFIG.tiktok) ? 'tiktok' : h === waLink(CONFIG.whatsapp) ? 'wa' : h === safeUrl(CONFIG.kaspipay) ? 'pay' : 'insta'); }
+  if (a) { const h = a.getAttribute('href'); track(h === safeUrl(CONFIG.booking) ? 'menu' : h === safeUrl(CONFIG.tiktok) ? 'tiktok' : h === waLink(CONFIG.whatsapp) ? 'wa' : h === tgLink(CONFIG.telegram) ? 'tg' : h === safeUrl(CONFIG.kaspipay) ? 'pay' : 'insta'); }
   if (t.closest('#go2gis')) track('g2gis');
   if (t.closest('#tipgo')) track('kaspi');
 }, true);
 const SROWS = [['open', 'Открыли страницу'], ['review', 'Нажали «Отзыв»'], ['s5', '★★★★★'], ['s4', '★★★★'], ['s3', '★★★'], ['s2', '★★'], ['s1', '★'],
-  ['g2gis', 'Перешли в 2GIS'], ['complaint', 'Жалобы на почту'], ['menu', 'Меню'], ['insta', 'Instagram'], ['tiktok', 'TikTok'], ['wa', 'WhatsApp'], ['pay', 'Оплата Kaspi'], ['wifi', 'Wi‑Fi'], ['tips', 'Чаевые'], ['kaspi', 'Открыли Kaspi']];
+  ['g2gis', 'Перешли в 2GIS'], ['complaint', 'Жалобы на почту'], ['menu', 'Меню'], ['insta', 'Instagram'], ['tiktok', 'TikTok'], ['wa', 'WhatsApp'], ['tg', 'Telegram'], ['pay', 'Оплата Kaspi'], ['wifi', 'Wi‑Fi'], ['tips', 'Чаевые'], ['kaspi', 'Открыли Kaspi']];
 async function loadStats() {
   const t = $('a-stats');
   try {
@@ -550,6 +564,18 @@ document.addEventListener('click', e => {
 });
 
 /* Аватарка */
+function shrink(f, size, cb) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const s = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+    let q = 0.8, url = c.toDataURL('image/jpeg', q);
+    while (url.length > 8000 && q > 0.3) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+    cb(url);
+  };
+  img.src = URL.createObjectURL(f);
+}
 function saveLogo(url) {
   const n = $('a-logo-note'); n.className = 'note'; n.textContent = 'Сохраняю…';
   api({ action: 'setLogo', password: adminPass, logo: url }).then(r => {
